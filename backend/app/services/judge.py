@@ -104,7 +104,9 @@ class LLMJudge:
         prompt = ChatPromptTemplate.from_messages(
             [("system", JUDGE_SYSTEM_PROMPT), ("human", JUDGE_HUMAN_PROMPT)]
         )
-        self.chain = prompt | llm.with_structured_output(JudgeVerdict)
+        # "json_schema" is already ChatOpenAI's default. ChatAnthropic defaults to a forced
+        # tool call instead, which current Claude models reject.
+        self.chain = prompt | llm.with_structured_output(JudgeVerdict, method="json_schema")
 
     async def grade(
         self, question: str, answer: str, chunks: Sequence[RetrievedChunk]

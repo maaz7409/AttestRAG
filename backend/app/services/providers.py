@@ -2,6 +2,7 @@
 
 ``LLM_PROVIDER=openai`` wires real OpenAI models through LangChain.
 ``LLM_PROVIDER=groq`` uses Groq's OpenAI-compatible API for chat and judge models.
+``LLM_PROVIDER=anthropic`` uses Claude models through the Anthropic API.
 ``LLM_PROVIDER=fake`` swaps in deterministic local components so the whole
 stack runs without network access or an API key (development, demos, CI).
 """
@@ -15,6 +16,10 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from app.core.config import Settings
 from app.services.text import tokenize
+
+# Output cap per Claude reply. It also covers the model's thinking, so it is set
+# well above the length of an answer or a judge verdict.
+ANTHROPIC_MAX_TOKENS = 16000
 
 
 class HashingEmbeddings(Embeddings):
@@ -68,6 +73,21 @@ def build_embeddings(settings: Settings) -> Embeddings:
 
 
 def build_chat_model(settings: Settings, model: str, *, streaming: bool = True) -> BaseChatModel:
+    if settings.llm_provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
+
+        # No temperature: current Claude models reject sampling parameters.
+        # The timeout is longer than OpenAI's because Claude thinks before it replies.
+        return ChatAnthropic(
+            model=model,
+            api_key=settings.anthropic_api_key,
+            base_url=settings.anthropic_base_url,
+            max_tokens=ANTHROPIC_MAX_TOKENS,
+            streaming=streaming,
+            max_retries=2,
+            timeout=120,
+        )
+
     from langchain_openai import ChatOpenAI
 
     if settings.llm_provider == "groq":
