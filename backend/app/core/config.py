@@ -6,8 +6,10 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-# Used for CHAT_MODEL and JUDGE_MODEL when LLM_PROVIDER=groq and they are unset.
+# Used for CHAT_MODEL and JUDGE_MODEL when they are unset and LLM_PROVIDER is groq / anthropic.
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
+ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
+PROVIDER_DEFAULT_MODELS = {"groq": GROQ_DEFAULT_MODEL, "anthropic": ANTHROPIC_DEFAULT_MODEL}
 
 
 class Settings(BaseSettings):
@@ -27,19 +29,22 @@ class Settings(BaseSettings):
     )
 
     # --- Model provider ----------------------------------------------------
-    llm_provider: Literal["openai", "groq", "fake"] = "openai"
+    llm_provider: Literal["openai", "groq", "anthropic", "fake"] = "openai"
     openai_api_key: str | None = None
     openai_base_url: str | None = None
     groq_api_key: str | None = None
     groq_base_url: str = "https://api.groq.com/openai/v1"
+    anthropic_api_key: str | None = None
+    anthropic_base_url: str | None = None
     chat_model: str = "gpt-4o-mini"
     judge_model: str = "gpt-4o-mini"
     # "openai" calls the embeddings API, "local" uses offline hashing embeddings.
     # Unset means "openai" for the openai provider and "local" otherwise
-    # (Groq has no embeddings API).
+    # (Groq and Anthropic have no embeddings API).
     embedding_provider: Literal["openai", "local"] | None = None
     embedding_model: str = "text-embedding-3-small"
     embedding_dim: int = 1536
+    # Not sent to Anthropic: current Claude models reject sampling parameters.
     llm_temperature: float = 0.1
 
     # --- Storage -----------------------------------------------------------
@@ -77,11 +82,18 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
-    def _apply_groq_model_defaults(self) -> Self:
-        if self.llm_provider == "groq":
+    def _require_anthropic_api_key(self) -> Self:
+        if self.llm_provider == "anthropic" and not self.anthropic_api_key:
+            raise ValueError("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic")
+        return self
+
+    @model_validator(mode="after")
+    def _apply_provider_model_defaults(self) -> Self:
+        default_model = PROVIDER_DEFAULT_MODELS.get(self.llm_provider)
+        if default_model is not None:
             for field in ("chat_model", "judge_model"):
                 if field not in self.model_fields_set:
-                    setattr(self, field, GROQ_DEFAULT_MODEL)
+                    setattr(self, field, default_model)
         return self
 
     @field_validator("cors_origins", mode="before")

@@ -10,4 +10,5 @@ numpy==2.5.4
 pypdf==6.21.4
 langchain-core==1.7.5
 langchain-openai==1.7.4
+langchain-anthropic==1.7.10
 langchain-text-splitters==1.1.3
