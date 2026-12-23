@@ -117,7 +117,7 @@ Answers and the judge then use `claude-sonnet-5-5`. Anthropic has no embeddings 
 
 ## Local development (without Docker)
 
-**Requirements:** Python 3.11+, Node.js 20+, and PostgreSQL and Qdrant running locally (or `docker compose up postgres qdrant`).
+**Requirements:** Python 3.12+, Node.js 20+, and PostgreSQL and Qdrant running locally (or `docker compose up postgres qdrant`).
 
 ```bash
 # Backend
@@ -133,6 +133,28 @@ npm run dev                              # http://localhost:5173 (proxies /api t
 ```
 
 > Tip: `QDRANT_URL=:memory:` runs an embedded, in-process Qdrant, so you only need PostgreSQL to develop.
+
+### Windows, without Docker or database servers
+
+You need Python 3.12+ and Node.js 20+. SQLite replaces PostgreSQL, and Qdrant runs inside the backend and saves to a folder. This suits a single user on one PC; use Docker for anything shared.
+
+1. Install the dependencies (PowerShell, from the project folder):
+
+   ```powershell
+   python -m venv backend\.venv
+   backend\.venv\Scripts\python -m pip install -r backend\requirements-dev.txt
+   npm --prefix frontend ci
+   ```
+
+2. Create a `.env` file in the project folder. The paths are relative to `backend/`:
+
+   ```bash
+   LLM_PROVIDER=fake   # or openai, groq, anthropic, plus its API key
+   DATABASE_URL=sqlite+aiosqlite:///../data/attestrag.db
+   QDRANT_URL=path:../data/qdrant
+   ```
+
+3. Double-click `start.cmd`. It opens the app at http://127.0.0.1:5173, reachable only from your PC. Close the two windows it opens to stop it.
 
 ### Running the tests
 
@@ -163,7 +185,7 @@ All settings are environment variables (see [`.env.example`](.env.example)).
 | `EMBEDDING_PROVIDER` | `openai` with OpenAI, otherwise `local` | `openai` (embeddings API) or `local` (offline hashing embeddings, 384-d) |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIM` | `text-embedding-3-small` / `1536` | Dense embedding model and vector size |
 | `DATABASE_URL` | `postgresql+asyncpg://…localhost…` | PostgreSQL connection string |
-| `QDRANT_URL` / `QDRANT_API_KEY` / `QDRANT_COLLECTION` | `http://localhost:6333` / – / `attestrag_chunks` | Vector store (`:memory:` for embedded mode) |
+| `QDRANT_URL` / `QDRANT_API_KEY` / `QDRANT_COLLECTION` | `http://localhost:6333` / – / `attestrag_chunks` | Vector store (`:memory:` or `path:<folder>` for embedded mode) |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1000` / `150` | Characters per chunk / overlap |
 | `DENSE_TOP_K` / `SPARSE_TOP_K` | `20` / `20` | Candidates fetched from each retriever |
 | `FINAL_TOP_K` | `6` | Passages handed to the LLM after fusion |
