@@ -1,7 +1,7 @@
 """Chat history: query logs grouped by the session they were asked in."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
@@ -79,6 +79,18 @@ async def get_conversation(
     rows = await session.execute(select(Chunk.id, Chunk.content).where(Chunk.id.in_(chunk_ids)))
     passages = {chunk_id: content for chunk_id, content in rows.all()}
     return ConversationOut(id=conversation_id, turns=[_turn(log, passages) for log in logs])
+
+
+@router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_conversation(
+    conversation_id: str, session: AsyncSession = Depends(get_session)
+) -> None:
+    """Permanently delete a chat. Its questions also leave the query trail and analytics."""
+    # Sources and evaluations go with their query log (ON DELETE CASCADE).
+    result = await session.execute(delete(QueryLog).where(QueryLog.session_id == conversation_id))
+    if not result.rowcount:
+        raise HTTPException(404, "Conversation not found")
+    await session.commit()
 
 
 def _turn(log: QueryLog, passages: dict) -> ConversationTurnOut:

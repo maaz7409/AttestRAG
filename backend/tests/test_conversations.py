@@ -1,7 +1,9 @@
 from datetime import datetime
 
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
+from app.db.models import Evaluation, QueryLog, QuerySource
 from app.services.pipeline import BLOCKED_MESSAGE
 from tests.test_api import ScriptedGenerator, drain, upload
 
@@ -88,5 +90,27 @@ def test_failed_answer_hides_internal_details(client: TestClient, handbook_pdf: 
     assert turn["status"] == "error" and turn["error"] == "Internal error"
 
 
+def test_delete_removes_only_that_chat_and_all_its_records(client, handbook_pdf: bytes):
+    upload(client, handbook_pdf)
+    ask(client, VACATION, "a")
+    ask(client, EXPENSES, "a")
+    kept = ask(client, EXPENSES, "b")
+
+    async def counts() -> list[int]:
+        async with client.app.state.services.db.sessionmaker() as session:
+            return [
+                await session.scalar(select(func.count()).select_from(model))
+                for model in (QueryLog, QuerySource, Evaluation)
+            ]
+
+    assert client.delete("/api/conversations/a").status_code == 204
+    assert client.get("/api/conversations/a").status_code == 404
+    assert [c["id"] for c in client.get("/api/conversations").json()["items"]] == ["b"]
+    assert client.get("/api/conversations/b").json()["turns"][0]["answer"] == kept["answer"]
+    assert client.portal.call(counts) == [1, len(kept["sources"]), 1]
+    assert len(client.get("/api/documents").json()) == 1
+
+
 def test_unknown_conversation(client: TestClient):
+    assert client.delete("/api/conversations/nope").status_code == 404
     assert client.get("/api/conversations/nope").status_code == 404
