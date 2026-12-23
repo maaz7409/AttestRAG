@@ -76,6 +76,8 @@ def build_services(settings: Settings, qdrant: AsyncQdrantClient | None = None) 
     if qdrant is None:
         if settings.qdrant_url == ":memory:":  # embedded mode for local dev without a server
             qdrant = AsyncQdrantClient(location=":memory:")
+        elif settings.qdrant_url.startswith("path:"):  # embedded mode, persisted to a folder
+            qdrant = AsyncQdrantClient(path=settings.qdrant_url.removeprefix("path:"))
         else:
             qdrant = AsyncQdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key)
     vector_store = QdrantStore(qdrant, settings.qdrant_collection, settings.vector_size)
