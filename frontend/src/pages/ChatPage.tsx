@@ -8,7 +8,8 @@ import EvaluationPanel from "../components/EvaluationPanel";
 import SourceList from "../components/SourceList";
 import { StatusPill } from "../components/StatusPill";
 import { formatMs } from "../lib/format";
-import { type AssistantMessage, useChat } from "../lib/useChat";
+import { useChatContext } from "../lib/ChatProvider";
+import type { AssistantMessage } from "../lib/useChat";
 
 const SUGGESTIONS = [
   "Summarize the key points of these documents",
@@ -160,7 +161,7 @@ function ScopePicker({
 }
 
 export default function ChatPage() {
-  const { messages, busy, send, stop, reset } = useChat();
+  const { messages, busy, loading, loadError, activeId, send, stop, reset, open } = useChatContext();
   const [input, setInput] = useState("");
   const [documents, setDocuments] = useState<DocumentInfo[] | null>(null);
   const [scope, setScope] = useState<string[]>([]);
@@ -187,7 +188,7 @@ export default function ChatPage() {
   }, [input]);
 
   const submit = (text = input) => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || loading || loadError) return;
     send(text, scope);
     setInput("");
   };
@@ -216,7 +217,19 @@ export default function ChatPage() {
       </div>
 
       <div className="chat-scroll" ref={scrollRef}>
-        {messages.length === 0 ? (
+        {loading ? (
+          <div className="thinking">
+            <Loader2 size={16} className="spin" />
+            Loading chat…
+          </div>
+        ) : loadError ? (
+          <div className="error-banner" role="alert">
+            {loadError}{" "}
+            <button className="btn" type="button" onClick={() => open(activeId)}>
+              Try again
+            </button>
+          </div>
+        ) : messages.length === 0 ? (
           <div className="empty">
             <div className="empty-icon">
               <Sparkles size={24} />
@@ -282,7 +295,7 @@ export default function ChatPage() {
               <Square size={14} /> Stop
             </button>
           ) : (
-            <button className="btn btn-primary" type="submit" disabled={!input.trim()}>
+            <button className="btn btn-primary" type="submit" disabled={!input.trim() || loading || !!loadError}>
               <Send size={15} /> Ask
             </button>
           )}

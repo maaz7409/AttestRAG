@@ -139,6 +139,7 @@ h2 {
   padding: 20px 12px;
   border-right: 1px solid var(--border);
   background: var(--surface-1);
+  min-height: 0;
 }
 
 .brand {
@@ -179,6 +180,74 @@ h2 {
 .nav-link.active {
   background: var(--accent-soft);
   color: var(--accent-ink);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin-top: 14px;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+.history-item {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.history-item:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+.history-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.history-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.history-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-meta,
+.history-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.history-empty {
+  padding: 4px 10px;
 }
 
 .sidebar-footer {
@@ -1022,6 +1091,7 @@ tbody tr.clickable:hover {
   }
 
   .nav-link span,
+  .history,
   .sidebar-footer {
     display: none;
   }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { api } from "../api/client";
 import type { ReadyStatus } from "../api/types";
+import ChatHistory from "./ChatHistory";
 
 const NAV = [
   { to: "/", label: "Ask", icon: MessageSquare, end: true },
@@ -46,6 +47,7 @@ export default function Layout() {
             <span>{label}</span>
           </NavLink>
         ))}
+        <ChatHistory />
         <div className="sidebar-footer">
           <div className="health">
             <span className={`dot ${healthy ? "ok" : offline || ready ? "bad" : ""}`} />

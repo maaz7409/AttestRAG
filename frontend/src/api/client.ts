@@ -2,6 +2,8 @@ import { createSSEParser } from "../lib/sse";
 import type {
   AnalyticsOverview,
   ChatRequest,
+  Conversation,
+  ConversationSummary,
   DocumentInfo,
   QueryDetail,
   QuerySummary,
@@ -44,6 +46,10 @@ export const api = {
     return request<DocumentInfo>("/documents", { method: "POST", body: form });
   },
   deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),
+  listConversations: (limit: number) =>
+    request<{ items: ConversationSummary[]; total: number }>(`/conversations?limit=${limit}`),
+  getConversation: (id: string) =>
+    request<Conversation>(`/conversations/${encodeURIComponent(id)}`),
   listQueries: (limit = 25, offset = 0, status?: string) => {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (status) params.set("status", status);
