@@ -233,6 +233,34 @@ h2 {
   cursor: not-allowed;
 }
 
+.history-row {
+  position: relative;
+}
+
+.history-row .history-item {
+  padding-right: 36px;
+}
+
+.history-delete {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+  opacity: 0.55;
+}
+
+.history-delete:hover:not(:disabled),
+.history-delete:focus-visible {
+  opacity: 1;
+}
+
+.history-delete:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
 .history-title {
   display: block;
   overflow: hidden;
