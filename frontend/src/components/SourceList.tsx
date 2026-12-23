@@ -33,15 +33,17 @@ export default function SourceList({ sources, activeSource, onSelect }: Props) {
                 p.&nbsp;{source.page_number}
               </span>
             </div>
-            <div className="source-snippet">{source.content}</div>
+            <div className={`source-snippet ${source.content == null ? "muted" : ""}`}>
+              {source.content ?? "Passage unavailable: this document was deleted."}
+            </div>
             <div className="source-scores">
               <span>RRF {source.fused_score.toFixed(4)}</span>
               <span>
-                Dense {source.dense_rank ? `#${source.dense_rank}` : "–"}
+                Dense {source.dense_rank ? `#${source.dense_rank}` : source.dense_score == null && "–"}
                 {source.dense_score != null && ` (${source.dense_score.toFixed(2)})`}
               </span>
               <span>
-                BM25 {source.sparse_rank ? `#${source.sparse_rank}` : "–"}
+                BM25 {source.sparse_rank ? `#${source.sparse_rank}` : source.sparse_score == null && "–"}
                 {source.sparse_score != null && ` (${source.sparse_score.toFixed(2)})`}
               </span>
             </div>

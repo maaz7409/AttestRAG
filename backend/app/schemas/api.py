@@ -1,10 +1,18 @@
 """Request / response models for the public HTTP API."""
 
 import uuid
-from datetime import datetime
-from typing import Literal
+from datetime import UTC, datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+# SQLite returns naive datetimes. Without an offset, browsers would read them as local time.
+UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
 class ORMModel(BaseModel):
@@ -20,7 +28,7 @@ class DocumentOut(ORMModel):
     num_chunks: int
     status: str
     error: str | None = None
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 # ---------------------------------------------------------------------- chat
@@ -44,7 +52,7 @@ class SourceOut(BaseModel):
     document_id: uuid.UUID
     filename: str
     page_number: int
-    content: str
+    content: str | None = Field(description="None in chat history once the document is deleted")
     dense_score: float | None
     sparse_score: float | None
     fused_score: float
@@ -91,7 +99,7 @@ class QuerySummaryOut(ORMModel):
     question: str
     status: str
     total_ms: float
-    created_at: datetime
+    created_at: UtcDatetime
     faithfulness: float | None = None
     context_relevance: float | None = None
     toxicity: float | None = None
@@ -137,7 +145,7 @@ class QueryDetailOut(ORMModel):
     total_ms: float
     time_to_first_token_ms: float | None
     error: str | None
-    created_at: datetime
+    created_at: UtcDatetime
     sources: list[QuerySourceOut]
     evaluation: QueryEvaluationOut | None
 
@@ -145,6 +153,39 @@ class QueryDetailOut(ORMModel):
 class PaginatedQueries(BaseModel):
     items: list[QuerySummaryOut]
     total: int
+
+
+# ------------------------------------------------------------- conversations
+class ConversationSummaryOut(ORMModel):
+    id: str
+    title: str
+    num_questions: int
+    updated_at: UtcDatetime
+
+
+class PaginatedConversations(BaseModel):
+    items: list[ConversationSummaryOut]
+    total: int
+
+
+class ConversationTurnOut(BaseModel):
+    query_id: uuid.UUID
+    question: str
+    answer: str | None
+    status: str
+    guardrail_mode: str
+    blocked_message: str | None
+    retracted: str | None
+    error: str | None
+    created_at: UtcDatetime
+    sources: list[SourceOut]
+    evaluation: EvaluationOut | None
+    latency: LatencyOut
+
+
+class ConversationOut(BaseModel):
+    id: str
+    turns: list[ConversationTurnOut]
 
 
 # ----------------------------------------------------------------- analytics

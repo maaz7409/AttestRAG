@@ -17,7 +17,8 @@ export interface Source {
   document_id: string;
   filename: string;
   page_number: number;
-  content: string;
+  /** null in chat history once the document has been deleted. */
+  content: string | null;
   dense_score: number | null;
   sparse_score: number | null;
   fused_score: number;
@@ -72,6 +73,33 @@ export interface ChatRequest {
   session_id?: string;
   document_ids?: string[];
   history?: ChatTurn[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  num_questions: number;
+  updated_at: string;
+}
+
+export interface ConversationTurn {
+  query_id: string;
+  question: string;
+  answer: string | null;
+  status: QueryStatus;
+  guardrail_mode: "stream" | "strict";
+  blocked_message: string | null;
+  retracted: string | null;
+  error: string | null;
+  created_at: string;
+  sources: Source[];
+  evaluation: Evaluation | null;
+  latency: Latency;
+}
+
+export interface Conversation {
+  id: string;
+  turns: ConversationTurn[];
 }
 
 export interface QuerySummary {
