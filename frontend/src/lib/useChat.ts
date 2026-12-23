@@ -150,6 +150,8 @@ export function useChat() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const loadToken = useRef(0);
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -267,6 +269,22 @@ export function useChat() {
     setLoadError(null);
   }, []);
 
+  /** Permanently delete a saved chat. Throws if the server could not delete it. */
+  const remove = useCallback(
+    async (id: string) => {
+      try {
+        await api.deleteConversation(id);
+      } catch (err) {
+        // 404: already gone, for example deleted from another tab.
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (activeIdRef.current === id) reset();
+      void loadHistory();
+    },
+    [loadHistory, reset],
+  );
+
   return {
     messages,
     busy,
@@ -274,6 +292,7 @@ export function useChat() {
     stop,
     reset,
     open,
+    remove,
     activeId,
     loading,
     loadError,

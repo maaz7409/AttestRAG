@@ -50,6 +50,8 @@ export const api = {
     request<{ items: ConversationSummary[]; total: number }>(`/conversations?limit=${limit}`),
   getConversation: (id: string) =>
     request<Conversation>(`/conversations/${encodeURIComponent(id)}`),
+  deleteConversation: (id: string) =>
+    request<void>(`/conversations/${encodeURIComponent(id)}`, { method: "DELETE" }),
   listQueries: (limit = 25, offset = 0, status?: string) => {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (status) params.set("status", status);
