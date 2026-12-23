@@ -30,7 +30,7 @@ Plain chatbots over documents have three problems in a business setting:
   - `stream` mode: tokens are shown immediately, the answer is judged right after, and it is retracted if it fails.
   - `strict` mode: the answer is buffered and released only after it passes, so nothing unverified ever reaches the user.
 - 🗄️ **Audit trail in PostgreSQL**: questions, answers, status, a per-stage latency breakdown (retrieval, time to first token, generation, judge), the retrieved and cited chunks, and judge scores. Logs are written in the background, so they add no latency.
-- 💬 **Chat history**: past chats are listed in the sidebar. Reopen one to reread it or ask a follow-up.
+- 💬 **Chat history**: past chats are listed in the sidebar. Reopen one to reread it or ask a follow-up, or delete it.
 - 📊 **Analytics dashboard (Recharts)**: query volume, judge pass rate, p50/p95 latency, quality trends, score distributions, most-cited documents, and a searchable query trail with a full audit view for each query.
 - 🐳 **One-command deployment** with Docker Compose, plus GitHub Actions CI/CD (tests, image builds to GHCR, SSH deploy).
 - 🔌 **Offline mode**: `LLM_PROVIDER=fake` runs the entire product without an API key, using local embeddings, an extractive answerer and a heuristic judge. It's useful for demos, development and CI.
@@ -192,6 +192,7 @@ All settings are environment variables (see [`.env.example`](.env.example)).
 | `POST` | `/api/chat` | Ask a question, returned as a single JSON response |
 | `GET` | `/api/conversations` | Past chats, most recent first |
 | `GET` | `/api/conversations/{id}` | One chat: every question, answer, source and verdict |
+| `DELETE` | `/api/conversations/{id}` | Delete a chat, including its query trail and analytics records |
 | `GET` | `/api/queries` | Paginated query trail (`?status=blocked`, …) |
 | `GET` | `/api/queries/{id}` | Full audit record: answer, latency, sources, judge verdict |
 | `GET` | `/api/analytics/overview?days=14` | Everything the dashboard shows |
