@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analytics, chat, documents, health, queries
+from app.api.routes import analytics, chat, conversations, documents, health, queries
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.services.container import Services, build_services
@@ -51,7 +51,7 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for module in (health, documents, chat, queries, analytics):
+    for module in (health, documents, chat, conversations, queries, analytics):
         app.include_router(module.router, prefix="/api")
     return app
 

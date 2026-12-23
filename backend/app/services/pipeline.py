@@ -43,8 +43,13 @@ BLOCKED_MESSAGE = (
     "against your documents. Try rephrasing the question or narrowing it to a specific document."
 )
 TOXIC_MESSAGE = "This answer was withheld because it did not meet our content-safety standards."
+CLIENT_DISCONNECTED = "client disconnected"
 
 Event = dict[str, Any]
+
+
+def blocked_message(failed_checks: Sequence[str]) -> str:
+    return TOXIC_MESSAGE if "toxicity" in failed_checks else BLOCKED_MESSAGE
 
 
 def _ms(start: float) -> float:
@@ -182,11 +187,10 @@ class RAGPipeline:
                 # 4) Guardrail decision -------------------------------------------
                 if record.judge is not None and record.judge.blocked:
                     record.status = "blocked"
-                    toxic = "toxicity" in record.judge.failed_checks
                     yield {
                         "type": "blocked",
                         "reasons": record.judge.failed_checks,
-                        "message": TOXIC_MESSAGE if toxic else BLOCKED_MESSAGE,
+                        "message": blocked_message(record.judge.failed_checks),
                     }
                 elif strict:
                     # Release the verified answer (re-chunked so the UI still "types").
@@ -216,7 +220,7 @@ class RAGPipeline:
         finally:
             if record.total_ms == 0.0:  # client disconnected mid-stream
                 record.status = "error"
-                record.error = record.error or "client disconnected"
+                record.error = record.error or CLIENT_DISCONNECTED
                 record.total_ms = _ms(started)
             self._spawn_persist(record)
 
